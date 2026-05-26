@@ -19,6 +19,7 @@ const roleSchema = new mongoose.Schema(
       dashboard: { type: permissionSchema, default: () => ({}) },
       product_master: { type: permissionSchema, default: () => ({}) },
       vendor: { type: permissionSchema, default: () => ({}) },
+      category: { type: permissionSchema, default: () => ({}) },
       stock_entry: { type: permissionSchema, default: () => ({}) },
       stock_out: { type: permissionSchema, default: () => ({}) },
       stock_ledger: { type: permissionSchema, default: () => ({}) },
