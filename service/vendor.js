@@ -1,4 +1,5 @@
 const VENDOR = require("../model/vendor");
+const BatchStock = require("../model/batchStock");
 
 exports.createVendorService = async (body) => {
   const vendorDetails = await VENDOR.create(body);
@@ -48,4 +49,37 @@ exports.vendorDeleteService = async (vendorId) => {
   const oldVendor = await VENDOR.findById(vendorId);
   if (!oldVendor) throw new Error("Vendor not found");
   await VENDOR.findByIdAndUpdate(vendorId, { isDeleted: true });
+};
+
+exports.fetchVendorHistoryService = async (vendorId, { page = 1, limit = 10 }) => {
+  const vendorData = await VENDOR.findById(vendorId);
+  if (!vendorData) throw new Error("Vendor not found");
+
+  const skip = (page - 1) * limit;
+
+  const totalRecords = await BatchStock.countDocuments({ vendor: vendorId });
+  const history = await BatchStock.find({ vendor: vendorId })
+    .populate("product", "productName skuCode brandName")
+    .sort({ createdAt: -1 })
+    .skip(skip)
+    .limit(limit);
+
+  const formattedHistory = history.map(batch => ({
+    batchNo: batch.batchNo,
+    productName: batch.product?.productName || "N/A",
+    skuCode: batch.product?.skuCode || "N/A",
+    purchasedQty: batch.originalTotalPieces,
+    stockOutQty: batch.originalTotalPieces - batch.availableTotalPieces,
+    availableQty: batch.availableTotalPieces,
+    pricePerCarton: batch.inwardCostPerCartoon,
+    date: batch.createdAt
+  }));
+
+  return {
+    totalRecords,
+    currentPage: page,
+    totalPages: Math.ceil(totalRecords / limit),
+    limit,
+    historyData: formattedHistory
+  };
 };

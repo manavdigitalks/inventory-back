@@ -25,6 +25,7 @@ const roleSchema = new mongoose.Schema(
       stock_ledger: { type: permissionSchema, default: () => ({}) },
       user: { type: permissionSchema, default: () => ({}) },
       role: { type: permissionSchema, default: () => ({}) },
+      expiry_alerts: { type: permissionSchema, default: () => ({}) },
     },
     isDeleted: {
       type: Boolean,

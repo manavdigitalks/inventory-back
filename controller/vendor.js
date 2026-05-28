@@ -5,6 +5,7 @@ const {
   fetchVendorByIdService,
   vendorUpdateService,
   vendorDeleteService,
+  fetchVendorHistoryService,
 } = require("../service/vendor");
 
 exports.createVendor = async (req, res) => {
@@ -70,5 +71,23 @@ exports.vendorDelete = async (req, res) => {
     return res.status(200).json({ status: "Success", message: "Vendor deleted successfully" });
   } catch (error) {
     return res.status(404).json({ status: "Fail", message: error.message });
+  }
+};
+
+exports.fetchVendorHistory = async (req, res) => {
+  try {
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 10;
+    
+    const { totalRecords, currentPage, totalPages, historyData } = await fetchVendorHistoryService(req.params.id, { page, limit });
+    
+    return res.status(200).json({ 
+      status: "Success", 
+      message: "Vendor history fetched successfully", 
+      pagination: { totalRecords, currentPage, totalPages, limit },
+      data: historyData 
+    });
+  } catch (error) {
+    return res.status(500).json({ status: "Fail", message: error.message });
   }
 };

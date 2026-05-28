@@ -1,5 +1,6 @@
 const PRODUCT = require("../model/product");
 const INVENTORY_TX = require("../model/inventoryTransaction");
+const BatchStock = require("../model/batchStock");
 
 exports.createProductService = async (body) => {
   const productDetails = await PRODUCT.create(body);
@@ -219,4 +220,36 @@ exports.fetchProductDropdownService = async () => {
   return await PRODUCT.find({ isDeleted: { $ne: true }, status: "active" })
     .select("productName skuCode perbox")
     .sort({ productName: 1 });
+};
+
+exports.fetchProductHistoryService = async (productId, { page = 1, limit = 10 }) => {
+  const productData = await PRODUCT.findById(productId);
+  if (!productData) throw new Error("Product not found");
+
+  const skip = (page - 1) * limit;
+
+  const totalRecords = await BatchStock.countDocuments({ product: productId });
+  const history = await BatchStock.find({ product: productId })
+    .populate("vendor", "vendorName personName contact")
+    .sort({ createdAt: -1 })
+    .skip(skip)
+    .limit(limit);
+
+  const formattedHistory = history.map(batch => ({
+    batchNo: batch.batchNo,
+    vendorName: batch.vendor?.vendorName || "N/A",
+    purchasedQty: batch.originalTotalPieces,
+    stockOutQty: batch.originalTotalPieces - batch.availableTotalPieces,
+    availableQty: batch.availableTotalPieces,
+    pricePerCarton: batch.inwardCostPerCartoon,
+    date: batch.createdAt
+  }));
+
+  return {
+    totalRecords,
+    currentPage: page,
+    totalPages: Math.ceil(totalRecords / limit),
+    limit,
+    historyData: formattedHistory
+  };
 };

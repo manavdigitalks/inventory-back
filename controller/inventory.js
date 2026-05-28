@@ -7,7 +7,10 @@ const {
   fetchAllTransactionsService,
   fetchTransactionByIdService,
   fetchBatchStockService,
-  fetchSuggestedBatchesService
+  fetchSuggestedBatchesService,
+  fetchExpiryAlertsService,
+  exportTransactionsToExcelService,
+  fetchProductLowStockService
 } = require("../service/inventory");
 
 exports.fetchSuggestedBatches = async (req, res) => {
@@ -112,6 +115,75 @@ exports.fetchBatchStock = async (req, res) => {
       message: "Stock ledger fetched",
       pagination: { totalRecords: total, currentPage: page, totalPages: Math.ceil(total / limit), limit },
       data
+    });
+  } catch (error) {
+    return res.status(500).json({ status: "Fail", message: error.message });
+  }
+};
+
+exports.fetchExpiryAlerts = async (req, res) => {
+  try {
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 10;
+    const daysThreshold = req.query.days || null; // optional, e.g., ?days=30
+
+    const result = await fetchExpiryAlertsService({ page, limit, daysThreshold });
+
+    return res.status(200).json({
+      status: "Success",
+      message: "Expiry alerts fetched successfully",
+      pagination: {
+        totalRecords: result.totalRecords,
+        currentPage: result.currentPage,
+        totalPages: result.totalPages,
+        limit: result.limit
+      },
+      data: result.data
+    });
+  } catch (error) {
+    return res.status(500).json({ status: "Fail", message: error.message });
+  }
+};
+
+exports.exportInwardsExcel = async (req, res) => {
+  try {
+    const buffer = await exportTransactionsToExcelService("INWARD");
+    res.setHeader('Content-Disposition', 'attachment; filename=Inward_Transactions.xlsx');
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    return res.status(200).send(buffer);
+  } catch (error) {
+    return res.status(500).json({ status: "Fail", message: error.message });
+  }
+};
+
+exports.exportOutwardsExcel = async (req, res) => {
+  try {
+    const buffer = await exportTransactionsToExcelService("OUTWARD");
+    res.setHeader('Content-Disposition', 'attachment; filename=Outward_Transactions.xlsx');
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    return res.status(200).send(buffer);
+  } catch (error) {
+    return res.status(500).json({ status: "Fail", message: error.message });
+  }
+};
+
+exports.fetchProductLowStock = async (req, res) => {
+  try {
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 10;
+
+    const result = await fetchProductLowStockService({ page, limit });
+    
+    return res.status(200).json({
+      status: "Success",
+      message: "Product low stock fetched successfully",
+      pagination: {
+        totalRecords: result.totalRecords,
+        currentPage: result.currentPage,
+        totalPages: result.totalPages,
+        limit: result.limit
+      },
+      data: result.data
     });
   } catch (error) {
     return res.status(500).json({ status: "Fail", message: error.message });
